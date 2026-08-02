@@ -1,11 +1,8 @@
 package com.lms.backend.auth.dto;
 
-public class AuthResponse {
+public record AuthResponse(String token, String tokenType, String role) {
 
-    private String token;
-
-    public AuthResponse(String token) {
-        this.token = token;
+    public AuthResponse(String token, String role) {
+        this(token, "Bearer", role);
     }
-
 }
