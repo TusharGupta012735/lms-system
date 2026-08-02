@@ -1,11 +1,8 @@
 package com.lms.backend.auth.dto;
 
-import lombok.AllArgsConstructor;
-import lombok.Data;
+public record AuthResponse(String token, String tokenType, String role) {
 
-@Data
-@AllArgsConstructor
-public class AuthResponse {
-
-    private String message;
+    public AuthResponse(String token, String role) {
+        this(token, "Bearer", role);
+    }
 }

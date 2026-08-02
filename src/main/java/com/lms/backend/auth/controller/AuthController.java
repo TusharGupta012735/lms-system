@@ -1,52 +1,81 @@
 package com.lms.backend.auth.controller;
 
 import org.springframework.http.HttpStatus;
-import org.springframework.http.ResponseEntity;
+import org.springframework.security.authentication.AuthenticationManager;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.server.ResponseStatusException;
 
 import com.lms.backend.auth.dto.AuthResponse;
 import com.lms.backend.auth.dto.LoginRequest;
 import com.lms.backend.auth.dto.RegisterRequest;
-import com.lms.backend.auth.service.interfaces.AuthService;
+import com.lms.backend.auth.entity.Role;
+import com.lms.backend.auth.entity.User;
+import com.lms.backend.auth.repository.UserRepository;
+import com.lms.backend.auth.service.JwtService;
 
 import jakarta.validation.Valid;
-import lombok.RequiredArgsConstructor;
 
 @RestController
-@RequestMapping("/api/v1/auth")
-@RequiredArgsConstructor
+@RequestMapping("/api/auth")
 public class AuthController {
 
-    private final AuthService authService;
+    private final AuthenticationManager authenticationManager;
+    private final JwtService jwtService;
+    private final PasswordEncoder passwordEncoder;
+    private final UserRepository userRepository;
 
-    @PostMapping("/register/admin")
-    public ResponseEntity<AuthResponse> registerAdmin(
-            @Valid @RequestBody RegisterRequest request) {
-
-        authService.registerAdmin(request);
-
-        return ResponseEntity.status(HttpStatus.CREATED)
-                .body(new AuthResponse("Admin Registered Successfully"));
+    // constructor injection
+    public AuthController(
+            AuthenticationManager authenticationManager,
+            JwtService jwtService,
+            PasswordEncoder passwordEncoder,
+            UserRepository userRepository) {
+        this.authenticationManager = authenticationManager;
+        this.jwtService = jwtService;
+        this.passwordEncoder = passwordEncoder;
+        this.userRepository = userRepository;
     }
 
-    @PostMapping("/register/student")
-    public ResponseEntity<AuthResponse> registerStudent(
-            @Valid @RequestBody RegisterRequest request) {
+    @PostMapping("/register")
+    @ResponseStatus(HttpStatus.CREATED)
+    public AuthResponse register(@Valid @RequestBody RegisterRequest request) {
+        if (userRepository.existsByEmail(request.email())) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Email is already registered");
+        }
 
-        authService.registerStudent(request);
+        User user = new User();
+        user.setEmail(request.email());
+        user.setPassword(passwordEncoder.encode(request.password()));
+        user.setRole(Role.from(request.role()));
+        userRepository.save(user);
 
-        return ResponseEntity.status(HttpStatus.CREATED)
-                .body(new AuthResponse("Student Registered Successfully"));
+        String token = jwtService.generateToken(org.springframework.security.core.userdetails.User.builder()
+                .username(user.getEmail())
+                .password(user.getPassword())
+                .authorities(user.getRole().name())
+                .build());
+        return new AuthResponse(token, user.getRole().name());
     }
 
     @PostMapping("/login")
-    public ResponseEntity<AuthResponse> login(
-            @Valid @RequestBody LoginRequest request) {
+    public AuthResponse login(@Valid @RequestBody LoginRequest request) {
+        authenticationManager.authenticate(
+                new UsernamePasswordAuthenticationToken(request.email(), request.password()));
 
-        return ResponseEntity.ok(authService.login(request));
+        User user = userRepository.findByEmail(request.email())
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Invalid credentials"));
+        String token = jwtService.generateToken(org.springframework.security.core.userdetails.User.builder()
+                .username(user.getEmail())
+                .password(user.getPassword())
+                .authorities(user.getRole().name())
+                .disabled(!user.isEnabled())
+                .build());
+        return new AuthResponse(token, user.getRole().name());
     }
-
 }
