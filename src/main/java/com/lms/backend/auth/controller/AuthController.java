@@ -30,6 +30,7 @@ public class AuthController {
     private final PasswordEncoder passwordEncoder;
     private final UserRepository userRepository;
 
+    // constructor injection
     public AuthController(
             AuthenticationManager authenticationManager,
             JwtService jwtService,

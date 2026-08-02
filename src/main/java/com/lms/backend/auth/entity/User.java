@@ -32,6 +32,4 @@ public class User extends BaseEntity {
     // Constructors
     public User() {
     }
-
-    // Getters and Setters
 }
