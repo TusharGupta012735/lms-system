@@ -63,7 +63,7 @@ public class StudentController {
     }
 
     @GetMapping("/{studentId}")
-    @PreAuthorize("hasAnyRole('ADMIN', 'STUDENT')")
+    @PreAuthorize("isAuthenticated()")
     @Operation(summary = "Get a student by ID")
     @ApiResponses({
             @ApiResponse(responseCode = "200", description = "Student found"),
@@ -76,7 +76,7 @@ public class StudentController {
     }
 
     @GetMapping
-    @PreAuthorize("hasAnyRole('ADMIN', 'STUDENT')")
+    @PreAuthorize("isAuthenticated()")
     @Operation(summary = "Get students", description = "Returns a paginated and sortable student list.")
     @ApiResponse(responseCode = "200", description = "Student page returned")
     public ResponseEntity<Page<StudentResponse>> getAllStudents(
@@ -113,7 +113,7 @@ public class StudentController {
     }
 
     @GetMapping("/search")
-    @PreAuthorize("hasAnyRole('ADMIN', 'STUDENT')")
+    @PreAuthorize("isAuthenticated()")
     @Operation(summary = "Search students", description = "Filters students by name, email, batch, and status.")
     @ApiResponse(responseCode = "200", description = "Filtered student page returned")
     public ResponseEntity<Page<StudentResponse>> searchStudents(

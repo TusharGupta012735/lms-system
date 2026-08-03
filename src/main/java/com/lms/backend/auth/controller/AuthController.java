@@ -50,6 +50,7 @@ public class AuthController {
         }
 
         User user = new User();
+        user.setName(request.name().trim());
         user.setEmail(request.email());
         user.setPassword(passwordEncoder.encode(request.password()));
         user.setRole(Role.from(request.role()));
@@ -60,7 +61,7 @@ public class AuthController {
                 .password(user.getPassword())
                 .authorities(user.getRole().name())
                 .build());
-        return new AuthResponse(token, user.getRole().name());
+        return new AuthResponse(user.getId(), token, user.getRole().name());
     }
 
     @PostMapping("/login")
@@ -76,6 +77,6 @@ public class AuthController {
                 .authorities(user.getRole().name())
                 .disabled(!user.isEnabled())
                 .build());
-        return new AuthResponse(token, user.getRole().name());
+        return new AuthResponse(user.getId(), token, user.getRole().name());
     }
 }

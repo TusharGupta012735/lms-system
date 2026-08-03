@@ -1,6 +1,7 @@
 package com.lms.backend.student.service;
 
 import java.util.Locale;
+import java.util.Objects;
 import java.util.UUID;
 
 import org.springframework.data.domain.Page;
@@ -134,6 +135,7 @@ public class StudentServiceImpl implements StudentService {
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new ReferencedResourceNotFoundException("User", userId));
 
+        System.out.println(user.getRole());
         if (user.getRole() != Role.ROLE_STUDENT) {
             throw new IllegalArgumentException("The linked user must have the STUDENT role");
         }
@@ -150,13 +152,13 @@ public class StudentServiceImpl implements StudentService {
 
     private void validateUniqueFields(String email, String rollNumber, UUID currentStudentId) {
         studentRepository.findByEmail(email)
-                .filter(student -> !student.getId().equals(currentStudentId))
+                .filter(student -> currentStudentId == null || !Objects.equals(student.getId(), currentStudentId))
                 .ifPresent(student -> {
                     throw new DuplicateEmailException(email);
                 });
 
         studentRepository.findByRollNumber(rollNumber)
-                .filter(student -> !student.getId().equals(currentStudentId))
+                .filter(student -> currentStudentId == null || !Objects.equals(student.getId(), currentStudentId))
                 .ifPresent(student -> {
                     throw new DuplicateRollNumberException(rollNumber);
                 });
