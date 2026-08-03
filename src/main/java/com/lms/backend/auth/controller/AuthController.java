@@ -3,6 +3,7 @@ package com.lms.backend.auth.controller;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.AuthenticationException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -17,6 +18,7 @@ import com.lms.backend.auth.dto.RegisterRequest;
 import com.lms.backend.auth.entity.Role;
 import com.lms.backend.auth.entity.User;
 import com.lms.backend.auth.repository.UserRepository;
+import com.lms.backend.auth.security.LoginAttemptService;
 import com.lms.backend.auth.service.JwtService;
 
 import jakarta.validation.Valid;
@@ -29,17 +31,20 @@ public class AuthController {
     private final JwtService jwtService;
     private final PasswordEncoder passwordEncoder;
     private final UserRepository userRepository;
+    private final LoginAttemptService loginAttemptService;
 
     // constructor injection
     public AuthController(
             AuthenticationManager authenticationManager,
             JwtService jwtService,
             PasswordEncoder passwordEncoder,
-            UserRepository userRepository) {
+            UserRepository userRepository,
+            LoginAttemptService loginAttemptService) {
         this.authenticationManager = authenticationManager;
         this.jwtService = jwtService;
         this.passwordEncoder = passwordEncoder;
         this.userRepository = userRepository;
+        this.loginAttemptService = loginAttemptService;
     }
 
     @PostMapping("/register")
@@ -66,11 +71,18 @@ public class AuthController {
 
     @PostMapping("/login")
     public AuthResponse login(@Valid @RequestBody LoginRequest request) {
-        authenticationManager.authenticate(
-                new UsernamePasswordAuthenticationToken(request.email(), request.password()));
+        loginAttemptService.assertNotLocked(request.email());
+        try {
+            authenticationManager.authenticate(
+                    new UsernamePasswordAuthenticationToken(request.email(), request.password()));
+        } catch (AuthenticationException exception) {
+            loginAttemptService.recordFailedAttempt(request.email());
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Invalid credentials");
+        }
 
         User user = userRepository.findByEmail(request.email())
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Invalid credentials"));
+        loginAttemptService.clearFailedAttempts(request.email());
         String token = jwtService.generateToken(org.springframework.security.core.userdetails.User.builder()
                 .username(user.getEmail())
                 .password(user.getPassword())

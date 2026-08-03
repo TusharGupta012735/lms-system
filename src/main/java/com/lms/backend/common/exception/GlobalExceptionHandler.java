@@ -13,7 +13,9 @@ import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
+import org.springframework.web.server.ResponseStatusException;
 
+import com.lms.backend.auth.exception.AccountLockedException;
 import com.lms.backend.student.exception.DuplicateEmailException;
 import com.lms.backend.student.exception.DuplicateRollNumberException;
 import com.lms.backend.student.exception.ReferencedResourceNotFoundException;
@@ -38,6 +40,17 @@ public class GlobalExceptionHandler {
                 ? "The request conflicts with existing data"
                 : exception.getMessage();
         return buildResponse(HttpStatus.CONFLICT, message, request, Map.of());
+    }
+
+    @ExceptionHandler({ AccountLockedException.class })
+    public ResponseEntity<ApiError> handleRateLimited(RuntimeException exception, HttpServletRequest request) {
+        return buildResponse(HttpStatus.TOO_MANY_REQUESTS, exception.getMessage(), request, Map.of());
+    }
+
+    @ExceptionHandler(ResponseStatusException.class)
+    public ResponseEntity<ApiError> handleResponseStatus(ResponseStatusException exception, HttpServletRequest request) {
+        HttpStatus status = HttpStatus.valueOf(exception.getStatusCode().value());
+        return buildResponse(status, exception.getReason(), request, Map.of());
     }
 
     @ExceptionHandler(MethodArgumentNotValidException.class)
