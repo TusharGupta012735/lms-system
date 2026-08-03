@@ -5,6 +5,10 @@ import java.util.UUID;
 
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.cache.annotation.CacheEvict;
+import org.springframework.cache.annotation.CachePut;
+import org.springframework.cache.annotation.Cacheable;
+import org.springframework.cache.annotation.Caching;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -13,6 +17,7 @@ import com.lms.backend.auth.entity.User;
 import com.lms.backend.auth.repository.UserRepository;
 import com.lms.backend.batch.entity.Batch;
 import com.lms.backend.batch.repository.BatchRepository;
+import com.lms.backend.common.config.RedisConfig;
 import com.lms.backend.student.dto.StudentRequest;
 import com.lms.backend.student.dto.StudentResponse;
 import com.lms.backend.student.dto.StudentUpdateRequest;
@@ -47,6 +52,9 @@ public class StudentServiceImpl implements StudentService {
 
     @Override
     @Transactional
+    @Caching(
+            put = @CachePut(cacheNames = RedisConfig.STUDENT_BY_ID_CACHE, key = "#result.id"),
+            evict = @CacheEvict(cacheNames = RedisConfig.STUDENT_PAGE_CACHE, allEntries = true))
     public StudentResponse createStudent(StudentRequest request) {
         String email = normalizeEmail(request.email());
         String rollNumber = normalizeRollNumber(request.rollNumber());
@@ -61,6 +69,9 @@ public class StudentServiceImpl implements StudentService {
 
     @Override
     @Transactional
+    @Caching(
+            put = @CachePut(cacheNames = RedisConfig.STUDENT_BY_ID_CACHE, key = "#result.id"),
+            evict = @CacheEvict(cacheNames = RedisConfig.STUDENT_PAGE_CACHE, allEntries = true))
     public StudentResponse updateStudent(UUID studentId, StudentUpdateRequest request) {
         Student student = findStudent(studentId);
         String email = normalizeEmail(request.email());
@@ -73,18 +84,26 @@ public class StudentServiceImpl implements StudentService {
 
     @Override
     @Transactional
+    @Caching(evict = {
+            @CacheEvict(cacheNames = RedisConfig.STUDENT_BY_ID_CACHE, key = "#studentId"),
+            @CacheEvict(cacheNames = RedisConfig.STUDENT_PAGE_CACHE, allEntries = true)
+    })
     public void deleteStudent(UUID studentId) {
         studentRepository.delete(findStudent(studentId));
     }
 
     @Override
     @Transactional(readOnly = true)
+    @Cacheable(cacheNames = RedisConfig.STUDENT_BY_ID_CACHE, key = "#studentId")
     public StudentResponse getStudentById(UUID studentId) {
         return studentMapper.toResponse(findStudent(studentId));
     }
 
     @Override
     @Transactional(readOnly = true)
+    @Cacheable(
+            cacheNames = RedisConfig.STUDENT_PAGE_CACHE,
+            key = "'page=' + #pageable.pageNumber + ':size=' + #pageable.pageSize + ':sort=' + #pageable.sort")
     public Page<StudentResponse> getAllStudents(Pageable pageable) {
         return studentRepository.findAll(
                 StudentSpecification.withFilters(null, null, null, null, null), pageable)

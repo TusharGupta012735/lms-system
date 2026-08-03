@@ -1,6 +1,7 @@
 package com.lms.backend.student.dto;
 
 import java.time.LocalDateTime;
+import java.io.Serializable;
 import java.util.UUID;
 
 import com.lms.backend.student.entity.StudentStatus;
@@ -17,5 +18,5 @@ public record StudentResponse(
         Long batchId,
         String batchName,
         LocalDateTime createdAt,
-        LocalDateTime updatedAt) {
+        LocalDateTime updatedAt) implements Serializable {
 }
