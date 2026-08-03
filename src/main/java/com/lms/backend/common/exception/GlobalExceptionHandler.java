@@ -16,6 +16,7 @@ import org.springframework.web.method.annotation.MethodArgumentTypeMismatchExcep
 
 import com.lms.backend.student.exception.DuplicateEmailException;
 import com.lms.backend.student.exception.DuplicateRollNumberException;
+import com.lms.backend.student.exception.ReferencedResourceNotFoundException;
 import com.lms.backend.student.exception.StudentNotFoundException;
 
 import jakarta.servlet.http.HttpServletRequest;
@@ -24,9 +25,9 @@ import jakarta.validation.ConstraintViolationException;
 @RestControllerAdvice
 public class GlobalExceptionHandler {
 
-    @ExceptionHandler(StudentNotFoundException.class)
+    @ExceptionHandler({ StudentNotFoundException.class, ReferencedResourceNotFoundException.class })
     public ResponseEntity<ApiError> handleStudentNotFound(
-            StudentNotFoundException exception,
+            RuntimeException exception,
             HttpServletRequest request) {
         return buildResponse(HttpStatus.NOT_FOUND, exception.getMessage(), request, Map.of());
     }
